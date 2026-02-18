@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Time Widget</title>
+<style>
+  body { font-family: -apple-system, sans-serif; text-align:center; padding:20px; }
+  .time { font-size: 2em; margin:10px 0; }
+  .label { color:#666; }
+</style>
+</head>
+<body>
+<h2>Civil vs Solar Time</h2>
+<div class="label">Civil Time</div>
+<div id="civil" class="time"></div>
+
+<div class="label">Solar Time</div>
+<div id="solar" class="time"></div>
+
+<div id="offset"></div>
+
+<script>
+function equationOfTime(day) {
+  const B = (360/365) * (day - 81) * Math.PI/180;
+  return 9.87*Math.sin(2*B) - 7.53*Math.cos(B) - 1.5*Math.sin(B);
+}
+
+function dayOfYear(date) {
+  const start = new Date(date.getFullYear(), 0, 0);
+  const diff = date - start;
+  return Math.floor(diff / 86400000);
+}
+
+function updateTime(lat, lon) {
+  const now = new Date();
+  const civil = now.toLocaleTimeString();
+  document.getElementById("civil").innerText = civil;
+
+  const timezoneOffset = -now.getTimezoneOffset()/60;
+  const zoneMeridian = timezoneOffset * 15;
+
+  const longitudeCorrection = (lon - zoneMeridian) * 4;
+  const eot = equationOfTime(dayOfYear(now));
+
+  const solarMinutes = now.getHours()*60 + now.getMinutes() + longitudeCorrection + eot;
+  const solarHours = Math.floor((solarMinutes/60)%24);
+  const solarMins = Math.floor(solarMinutes%60);
+
+  document.getElementById("solar").innerText =
+    String(solarHours).padStart(2,"0")+":"+
+    String(solarMins).padStart(2,"0");
+
+  const totalOffset = longitudeCorrection + eot;
+  document.getElementById("offset").innerText =
+    "Solar offset: " + totalOffset.toFixed(1) + " minutes";
+}
+
+navigator.geolocation.getCurrentPosition(pos => {
+  setInterval(() => updateTime(pos.coords.latitude, pos.coords.longitude), 1000);
+});
+</script>
+</body>
+</html>
